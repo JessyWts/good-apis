@@ -1,0 +1,96 @@
+name: Node.js REST API - Clean Architecture
+description: Production-ready REST API example using Clean Architecture principles with TypeScript, Express, and PostgreSQL
+version: 1.0.0
+language: TypeScript
+framework: Express.js
+database: PostgreSQL
+architecture: Clean Architecture
+
+features:
+  - Clean Architecture (Domain, Application, Infrastructure, Presentation)
+  - CRUD operations for User entity
+  - Input validation with express-validator
+  - Error handling with custom AppError class
+  - Structured logging with Pino
+  - Rate limiting
+  - CORS and security headers (Helmet)
+  - Response compression
+  - Request ID tracking
+  - Graceful shutdown
+  - Health check endpoint
+  - Unit and integration tests
+  - Docker support
+  - TypeScript strict mode
+  - ESLint and Prettier
+  - Dependency injection via Factory pattern
+
+technologies:
+  runtime: Node.js 18+
+  language: TypeScript 5.3
+  framework: Express 4.18
+  database: PostgreSQL 16
+  orm: Native pg driver
+  validation: express-validator
+  logging: Pino
+  testing: Jest + Supertest
+  linting: ESLint + Prettier
+  containerization: Docker + Docker Compose
+
+api_endpoints:
+  - method: POST
+    path: /api/users
+    description: Create a new user
+    
+  - method: GET
+    path: /api/users
+    description: Get all users with pagination
+    query_params:
+      - limit (optional, default 20, max 100)
+      - offset (optional, default 0)
+    
+  - method: GET
+    path: /api/users/:id
+    description: Get user by ID
+    
+  - method: PUT
+    path: /api/users/:id
+    description: Update user by ID
+    
+  - method: DELETE
+    path: /api/users/:id
+    description: Delete user by ID
+    
+  - method: GET
+    path: /api/health
+    description: Health check endpoint
+
+best_practices:
+  - Dependency Inversion Principle
+  - Single Responsibility Principle
+  - Interface Segregation
+  - Error handling patterns from documentation
+  - Structured logging standards
+  - Security checklist compliance
+  - Repository pattern
+  - DTO pattern
+  - Factory pattern for DI
+
+code_quality:
+  test_coverage: ">70%"
+  linting: ESLint with TypeScript plugin
+  formatting: Prettier
+  type_checking: TypeScript strict mode
+
+setup_difficulty: Intermediate
+estimated_time: 30 minutes
+
+tags:
+  - nodejs
+  - typescript
+  - express
+  - clean-architecture
+  - rest-api
+  - postgresql
+  - docker
+  - testing
+  - best-practices

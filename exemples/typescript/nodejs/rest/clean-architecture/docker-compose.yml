@@ -1,0 +1,59 @@
+services:
+  # PostgreSQL Database (local instance for this example)
+  postgres:
+    image: postgres:16-alpine
+    container_name: nodejs_clean_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: good_apis
+      POSTGRES_USER: api_user
+      POSTGRES_PASSWORD: api_password
+    ports:
+      - "5433:5432"  # Use 5433 to avoid conflict with shared DB
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ../../shared/databases/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    networks:
+      - nodejs_clean_network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U api_user -d good_apis"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Node.js API Application
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: nodejs_clean_api
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: good_apis
+      DB_USER: api_user
+      DB_PASSWORD: api_password
+      JWT_SECRET: your-production-secret-change-this
+      LOG_LEVEL: info
+    ports:
+      - "3001:3000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - nodejs_clean_network
+    volumes:
+      - ./src:/app/src
+      - ./package.json:/app/package.json
+    command: npm run dev
+
+volumes:
+  postgres_data:
+    driver: local
+
+networks:
+  nodejs_clean_network:
+    driver: bridge

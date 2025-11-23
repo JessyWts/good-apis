@@ -1,8 +1,6 @@
 # Docker Compose - Shared Databases
 # This file provides MySQL, PostgreSQL, and MongoDB instances for API examples
 
-version: '3.8'
-
 services:
   # MySQL Database
   mysql:
