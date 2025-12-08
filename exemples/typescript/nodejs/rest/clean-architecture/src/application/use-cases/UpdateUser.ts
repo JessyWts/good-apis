@@ -1,8 +1,11 @@
-import { IUserRepository } from '../../domain/repositories/IUserRepository';
-import { UpdateUserDto } from '../dto/UpdateUserDto';
-import { UserResponseDto, toUserResponseDto } from '../dto/UserResponseDto';
-import { AppError } from '../../shared/errors/AppError';
-import bcrypt from 'bcrypt';
+import { IUserRepository } from "../../domain/repositories/IUserRepository";
+import { UpdateUserDto } from "@application/dto/UpdateUserDto";
+import {
+  UserResponseDto,
+  toUserResponseDto,
+} from "@application/dto/UserResponseDto";
+import { AppError } from "../../shared/errors/AppError";
+import bcrypt from "bcrypt";
 
 /**
  * UpdateUser Use Case
@@ -25,21 +28,21 @@ export class UpdateUser {
   async execute(id: number, dto: UpdateUserDto): Promise<UserResponseDto> {
     // Validate ID format
     if (!id || id <= 0 || !Number.isInteger(id)) {
-      throw AppError.badRequest('Invalid user ID format');
+      throw AppError.badRequest("Invalid user ID format");
     }
 
     // Check if user exists
     const existingUser = await this.userRepository.findById(id);
     if (!existingUser) {
-      throw AppError.notFound(`User with ID ${id}`);
+      throw AppError.notFound(`User with ID ${id} Not Found`);
     }
 
     // If email is being updated, check if it's already taken by another user
     if (dto.email && dto.email !== existingUser.email) {
       const userWithEmail = await this.userRepository.findByEmail(dto.email);
       if (userWithEmail && userWithEmail.id !== id) {
-        throw AppError.conflict('Email is already taken by another user', {
-          field: 'email',
+        throw AppError.conflict("Email is already taken by another user", {
+          field: "email",
           value: dto.email,
         });
       }
@@ -47,7 +50,7 @@ export class UpdateUser {
 
     // Validate if user can be updated with new data
     if (!existingUser.canUpdate(dto.name, dto.email)) {
-      throw AppError.badRequest('Invalid update data');
+      throw AppError.badRequest("Invalid update data");
     }
 
     // Prepare update data
@@ -70,7 +73,7 @@ export class UpdateUser {
     const updatedUser = await this.userRepository.update(id, updateData);
 
     if (!updatedUser) {
-      throw AppError.internal('Failed to update user in database');
+      throw AppError.internal("Failed to update user in database");
     }
 
     // Return sanitized user data

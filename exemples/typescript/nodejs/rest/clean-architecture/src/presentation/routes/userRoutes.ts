@@ -1,7 +1,7 @@
-import { Router } from 'express';
-import { UserFactory } from '../factories/UserFactory';
-import { userValidators } from '../../infrastructure/http/validators/userValidators';
-import { validateRequest } from '../../infrastructure/http/middlewares/validateRequest';
+import { Router } from "express";
+import { UserFactory } from "../factories/UserFactory";
+import { userValidators } from "../../infrastructure/http/validators/userValidators";
+import { validateRequest } from "../../infrastructure/http/middlewares/validateRequest";
 
 /**
  * User Routes
@@ -19,8 +19,7 @@ const userController = UserFactory.createUserController();
  * @access  Public
  */
 router.post(
-  '/',
-  userValidators.createUser,
+  "/",
   validateRequest(userValidators.createUser),
   userController.create
 );
@@ -31,8 +30,7 @@ router.post(
  * @access  Public
  */
 router.get(
-  '/',
-  userValidators.pagination,
+  "/",
   validateRequest(userValidators.pagination),
   userController.getAll
 );
@@ -43,8 +41,7 @@ router.get(
  * @access  Public
  */
 router.get(
-  '/:id',
-  userValidators.userId,
+  "/:id",
   validateRequest(userValidators.userId),
   userController.getById
 );
@@ -55,8 +52,7 @@ router.get(
  * @access  Public
  */
 router.put(
-  '/:id',
-  userValidators.updateUser,
+  "/:id",
   validateRequest(userValidators.updateUser),
   userController.update
 );
@@ -67,8 +63,7 @@ router.put(
  * @access  Public
  */
 router.delete(
-  '/:id',
-  userValidators.userId,
+  "/:id",
   validateRequest(userValidators.userId),
   userController.delete
 );

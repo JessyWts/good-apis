@@ -1,5 +1,4 @@
-
-// <reference types="jest" />
+/// <reference types="jest" />
 
 declare global {
   namespace jest {

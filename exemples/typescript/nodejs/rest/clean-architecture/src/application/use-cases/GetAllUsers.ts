@@ -1,6 +1,6 @@
-import { IUserRepository } from '../../domain/repositories/IUserRepository';
-import { UserResponseDto, toUserResponseDto } from '../dto/UserResponseDto';
-import { AppError } from '../../shared/errors/AppError';
+import { IUserRepository } from "../../domain/repositories/IUserRepository";
+import { UserResponseDto, toUserResponseDto } from "../dto/UserResponseDto";
+import { AppError } from "../../shared/errors/AppError";
 
 /**
  * GetAllUsers Use Case
@@ -36,7 +36,10 @@ export class GetAllUsers {
     const sanitizedOffset = this.sanitizeOffset(offset);
 
     // Retrieve users from repository
-    const users = await this.userRepository.findAll(sanitizedLimit, sanitizedOffset);
+    const users = await this.userRepository.findAll(
+      sanitizedLimit,
+      sanitizedOffset
+    );
 
     // Get total count for pagination
     const totalCount = await this.userRepository.count();
@@ -64,7 +67,7 @@ export class GetAllUsers {
    */
   private sanitizeLimit(limit?: number): number {
     if (limit !== undefined && limit < 0) {
-      throw AppError.badRequest('Limit cannot be negative');
+      throw AppError.badRequest("Limit cannot be negative");
     }
 
     if (!limit || limit <= 0) {
@@ -84,7 +87,7 @@ export class GetAllUsers {
    */
   private sanitizeOffset(offset?: number): number {
     if (offset !== undefined && offset < 0) {
-      throw AppError.badRequest('Offset cannot be negative');
+      throw AppError.badRequest("Offset cannot be negative");
     }
 
     if (!offset || offset < 0) {
