@@ -22,6 +22,9 @@ describe("UpdateUser Use Case", () => {
       delete: jest.fn(),
       count: jest.fn(),
       existsByEmail: jest.fn(),
+      updateLastLogin: jest.fn(),
+      updatePassword: jest.fn(),
+      updateRoles: jest.fn(),
     };
 
     // Create use case with mock repository

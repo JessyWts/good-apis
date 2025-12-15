@@ -1,11 +1,12 @@
-import { IUserRepository } from "../../domain/repositories/IUserRepository";
+import bcrypt from "bcrypt";
+
+import { IUserRepository } from "@domain/repositories/IUserRepository";
 import { UpdateUserDto } from "@application/dto/UpdateUserDto";
 import {
   UserResponseDto,
   toUserResponseDto,
 } from "@application/dto/UserResponseDto";
-import { AppError } from "../../shared/errors/AppError";
-import bcrypt from "bcrypt";
+import { AppError } from "@shared/errors/AppError";
 
 /**
  * UpdateUser Use Case

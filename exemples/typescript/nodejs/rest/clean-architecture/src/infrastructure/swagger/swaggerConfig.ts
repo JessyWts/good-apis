@@ -223,6 +223,50 @@ export const swaggerConfig = {
         },
       },
     },
+    "/api/auth/logout": {
+      post: {
+        tags: ["Authentication"],
+        summary: "User logout",
+        description: "Logout user (for stateless JWT, handled on client side)",
+        responses: {
+          200: {
+            description: "Logout successful",
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  properties: {
+                    status: {
+                      type: "integer",
+                      example: 200,
+                    },
+                    success: {
+                      type: "boolean",
+                      example: true,
+                    },
+                    message: {
+                      type: "string",
+                      example: "Logged out successfully",
+                    },
+                    data: {
+                      type: "null",
+                      example: null,
+                    },
+                    request_id: {
+                      type: "string",
+                    },
+                    timestamp: {
+                      type: "string",
+                      format: "date-time",
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+    },
     "/api/auth/register": {
       post: {
         tags: ["Authentication"],

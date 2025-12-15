@@ -22,6 +22,9 @@ describe("DeleteUser Use Case", () => {
       delete: jest.fn(),
       count: jest.fn(),
       existsByEmail: jest.fn(),
+      updateLastLogin: jest.fn(),
+      updatePassword: jest.fn(),
+      updateRoles: jest.fn(),
     };
 
     // Create use case with mock repository
@@ -52,11 +55,21 @@ describe("DeleteUser Use Case", () => {
 
     it("should throw AppError.badRequest when ID is invalid", async () => {
       // Act & Assert
+
       await expect(deleteUser.execute(0)).rejects.toThrow(AppError);
       await expect(deleteUser.execute(0)).rejects.toMatchObject({
         statusCode: 400,
         errorCode: "BAD_REQUEST",
       });
+
+      // @ts-ignore
+      await expect(deleteUser.execute("invalid")).rejects.toThrow(AppError);
+      // @ts-ignore
+      await expect(deleteUser.execute("invalid")).rejects.toMatchObject({
+        statusCode: 400,
+        errorCode: "BAD_REQUEST",
+      });
+
       expect(mockUserRepository.findById).not.toHaveBeenCalled();
     });
 

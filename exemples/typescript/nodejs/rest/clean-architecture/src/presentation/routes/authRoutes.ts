@@ -1,9 +1,12 @@
 import { Router } from "express";
-import { AuthController } from "../controllers/AuthController";
-import { authValidators } from "../../infrastructure/http/validators/authValidators";
-import { validateRequest } from "../../infrastructure/http/middlewares/validateRequest";
-import { Login, Register, RefreshToken } from "@application/use-cases/auth";
+
+import { AuthController } from "@presentation/controllers/AuthController";
+import { authValidators } from "@infrastructure/http/validators/authValidators";
+import { validateRequest } from "@infrastructure/http/middlewares/validateRequest";
 import { PostgresUserRepository } from "@infrastructure/database/repositories/PostgresUserRepository";
+import { Login } from "@application/use-cases/auth/Login";
+import { RefreshToken } from "@application/use-cases/auth/RefreshToken";
+import { Register } from "@application/use-cases/auth/Register";
 
 /**
  * Auth Routes
@@ -34,6 +37,13 @@ router.post(
   validateRequest(authValidators.login),
   authController.login
 );
+
+/**
+ * @route   POST /api/auth/logout
+ * @desc    Logout user and invalidate tokens
+ * @access  Public
+ */
+router.post("/logout", authController.logout);
 
 /**
  * @route   POST /api/auth/register

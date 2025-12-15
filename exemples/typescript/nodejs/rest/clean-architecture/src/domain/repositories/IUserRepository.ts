@@ -1,4 +1,5 @@
-import { User } from '../entities/User';
+import { Roles } from "@domain/entities/Role";
+import { User } from "../entities/User";
 
 /**
  * IUserRepository Interface
@@ -13,7 +14,7 @@ export interface IUserRepository {
    * @param user - User data without ID
    * @returns Promise with the created user including generated ID
    */
-  create(user: Omit<User, 'id' | 'createdAt' | 'updatedAt'>): Promise<User>;
+  create(user: Omit<User, "id" | "createdAt" | "updatedAt">): Promise<User>;
 
   /**
    * Finds a user by their unique ID
@@ -43,7 +44,31 @@ export interface IUserRepository {
    * @param userData - Partial user data to update
    * @returns Promise with the updated user or null if not found
    */
-  update(id: number, userData: Partial<Omit<User, 'id' | 'createdAt'>>): Promise<User | null>;
+  update(
+    id: number,
+    userData: Partial<Omit<User, "id" | "createdAt">>
+  ): Promise<User | null>;
+
+  /**
+   * Updates the password of a user
+   * @param id - User ID
+   * @param newPassword - New password string
+   * @returns Promise with boolean indicating success
+   */
+  updatePassword(id: number, newPassword: string): Promise<boolean>;
+
+  /**
+   * Update user's last login timestamp
+   */
+  updateLastLogin(id: number, lastLogin: Date): Promise<boolean>;
+
+  /**
+   * Updates the roles of a user
+   * @param id - User ID
+   * @param roles - Array of role strings
+   * @returns Promise with boolean indicating success
+   */
+  updateRoles(id: number, roles: Roles[]): Promise<boolean>;
 
   /**
    * Deletes a user from the database

@@ -1,6 +1,9 @@
-import { IUserRepository } from "../../domain/repositories/IUserRepository";
-import { UserResponseDto, toUserResponseDto } from "../dto/UserResponseDto";
-import { AppError } from "../../shared/errors/AppError";
+import { IUserRepository } from "@domain/repositories/IUserRepository";
+import {
+  UserResponseDto,
+  toUserResponseDto,
+} from "@application/dto/UserResponseDto";
+import { AppError } from "@shared/errors/AppError";
 
 /**
  * GetAllUsers Use Case

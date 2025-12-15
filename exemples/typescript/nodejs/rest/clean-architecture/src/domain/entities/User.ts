@@ -1,3 +1,5 @@
+import { Roles } from "./Role";
+
 /**
  * User Entity
  * Core business object representing a user in the system
@@ -9,9 +11,12 @@ export class User {
     public readonly id: number,
     public readonly name: string,
     public readonly email: string,
-    public readonly password: string,
+    public readonly password: string, // Hashed password
+    public readonly roles: Roles[],
+    public readonly isActive: boolean,
     public readonly createdAt: Date,
-    public readonly updatedAt: Date
+    public readonly updatedAt: Date,
+    public readonly lastLogin?: Date
   ) {
     this.validate();
   }
@@ -21,19 +26,19 @@ export class User {
    */
   private validate(): void {
     if (!this.name || this.name.trim().length === 0) {
-      throw new Error('User name cannot be empty');
+      throw new Error("User name cannot be empty");
     }
 
     if (this.name.length > 255) {
-      throw new Error('User name cannot exceed 255 characters');
+      throw new Error("User name cannot exceed 255 characters");
     }
 
     if (!this.isValidEmail(this.email)) {
-      throw new Error('Invalid email format');
+      throw new Error("Invalid email format");
     }
 
     if (!this.password || this.password.length < 6) {
-      throw new Error('Password must be at least 6 characters long');
+      throw new Error("Password must be at least 6 characters long");
     }
   }
 
@@ -52,7 +57,7 @@ export class User {
     name: string,
     email: string,
     password: string
-  ): Omit<User, 'id' | 'createdAt' | 'updatedAt'> {
+  ): Omit<User, "id" | "createdAt" | "updatedAt"> {
     return {
       name: name.trim(),
       email: email.toLowerCase().trim(),
@@ -63,7 +68,16 @@ export class User {
   /**
    * Returns a sanitized version of the user (without password)
    */
-  toPublic(): Omit<User, 'password' | 'toPublic' | 'canUpdate'> {
+  toPublic(): Omit<
+    User,
+    | "password"
+    | "toPublic"
+    | "canUpdate"
+    | "hasRole"
+    | "isAdmin"
+    | "isModerator"
+    | "isGuest"
+  > {
     const { password, ...userWithoutPassword } = this;
     return userWithoutPassword;
   }
@@ -79,5 +93,27 @@ export class User {
       return false;
     }
     return true;
+  }
+
+  /**
+   * Check if user has a specific role
+   */
+  hasRole(role: Roles): boolean {
+    return this.roles.includes(role);
+  }
+
+  /**
+   * Check if user is admin
+   */
+  isAdmin(): boolean {
+    return this.hasRole(Roles.ADMIN);
+  }
+
+  isModerator(): boolean {
+    return this.hasRole(Roles.MODERATOR);
+  }
+
+  isGuest(): boolean {
+    return this.hasRole(Roles.GUEST);
   }
 }

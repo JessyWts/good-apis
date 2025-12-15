@@ -1,5 +1,5 @@
-import { IUserRepository } from "../../domain/repositories/IUserRepository";
-import { AppError } from "../../shared/errors/AppError";
+import { IUserRepository } from "@domain/repositories/IUserRepository";
+import { AppError } from "@shared/errors/AppError";
 
 /**
  * DeleteUser Use Case

@@ -1,5 +1,8 @@
 import { Request, Response, NextFunction } from "express";
-import { Login, Register, RefreshToken } from "@application/use-cases/auth";
+
+import { Login } from "@application/use-cases/auth/Login";
+import { RefreshToken } from "@application/use-cases/auth/RefreshToken";
+import { Register } from "@application/use-cases/auth/Register";
 
 /**
  * Auth Controller
@@ -27,6 +30,28 @@ export class AuthController {
         success: response.success,
         message: response.message,
         data: response.data,
+        request_id: req.id,
+        timestamp: new Date().toISOString(),
+      });
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  /**
+   * Handle logout request
+   * POST /api/auth/logout
+   */
+  logout = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      // For stateless JWT, logout can be handled on client side by deleting tokens.
+      // If using token blacklisting, implement that logic here.
+
+      res.status(200).json({
+        status: 200,
+        success: true,
+        message: "Logged out successfully",
+        data: null,
         request_id: req.id,
         timestamp: new Date().toISOString(),
       });

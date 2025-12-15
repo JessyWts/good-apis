@@ -1,7 +1,8 @@
-import { IUserRepository } from '../../../domain/repositories/IUserRepository';
-import { User } from '../../../domain/entities/User';
-import { PostgresConnection } from '../PostgresConnection';
-import { logger } from '../../../shared/utils/logger';
+import { IUserRepository } from "@domain/repositories/IUserRepository";
+import { User } from "@domain/entities/User";
+import { PostgresConnection } from "../PostgresConnection";
+import { logger } from "@shared/utils/logger";
+import { Roles } from "@domain/entities/Role";
 
 /**
  * PostgresUserRepository
@@ -18,7 +19,9 @@ export class PostgresUserRepository implements IUserRepository {
   /**
    * Creates a new user in the database
    */
-  async create(user: Omit<User, 'id' | 'createdAt' | 'updatedAt'>): Promise<User> {
+  async create(
+    user: Omit<User, "id" | "createdAt" | "updatedAt">
+  ): Promise<User> {
     const query = `
       INSERT INTO users (name, email, password)
       VALUES ($1, $2, $3)
@@ -26,26 +29,38 @@ export class PostgresUserRepository implements IUserRepository {
     `;
 
     try {
-      const result = await this.db.query(query, [user.name, user.email, user.password]);
+      const result = await this.db.query(query, [
+        user.name,
+        user.email,
+        user.password,
+      ]);
       const row = result.rows[0];
 
-      logger.info({ userId: row.id, email: row.email }, 'User created successfully');
+      logger.info(
+        { userId: row.id, email: row.email },
+        "User created successfully"
+      );
 
       return new User(
         row.id,
         row.name,
         row.email,
         row.password,
+        row.role,
+        row.isActive,
         new Date(row.createdAt),
         new Date(row.updatedAt)
       );
     } catch (error: any) {
       // Check for unique constraint violation (duplicate email)
-      if (error.code === '23505' && error.constraint === 'uq_users_email') {
-        logger.warn({ email: user.email }, 'Attempted to create user with duplicate email');
-        throw new Error('User with this email already exists');
+      if (error.code === "23505" && error.constraint === "uq_users_email") {
+        logger.warn(
+          { email: user.email },
+          "Attempted to create user with duplicate email"
+        );
+        throw new Error("User with this email already exists");
       }
-      logger.error({ error, email: user.email }, 'Failed to create user');
+      logger.error({ error, email: user.email }, "Failed to create user");
       throw error;
     }
   }
@@ -73,11 +88,13 @@ export class PostgresUserRepository implements IUserRepository {
         row.name,
         row.email,
         row.password,
+        row.role,
+        row.isActive,
         new Date(row.createdAt),
         new Date(row.updatedAt)
       );
     } catch (error) {
-      logger.error({ error, userId: id }, 'Failed to find user by ID');
+      logger.error({ error, userId: id }, "Failed to find user by ID");
       throw error;
     }
   }
@@ -105,11 +122,13 @@ export class PostgresUserRepository implements IUserRepository {
         row.name,
         row.email,
         row.password,
+        row.role,
+        row.isActive,
         new Date(row.createdAt),
         new Date(row.updatedAt)
       );
     } catch (error) {
-      logger.error({ error, email }, 'Failed to find user by email');
+      logger.error({ error, email }, "Failed to find user by email");
       throw error;
     }
   }
@@ -135,12 +154,14 @@ export class PostgresUserRepository implements IUserRepository {
             row.name,
             row.email,
             row.password,
+            row.role,
+            row.isActive,
             new Date(row.createdAt),
             new Date(row.updatedAt)
           )
       );
     } catch (error) {
-      logger.error({ error, limit, offset }, 'Failed to find all users');
+      logger.error({ error, limit, offset }, "Failed to find all users");
       throw error;
     }
   }
@@ -150,7 +171,7 @@ export class PostgresUserRepository implements IUserRepository {
    */
   async update(
     id: number,
-    userData: Partial<Omit<User, 'id' | 'createdAt'>>
+    userData: Partial<Omit<User, "id" | "createdAt">>
   ): Promise<User | null> {
     // Build dynamic UPDATE query based on provided fields
     const fields: string[] = [];
@@ -184,7 +205,7 @@ export class PostgresUserRepository implements IUserRepository {
 
     const query = `
       UPDATE users
-      SET ${fields.join(', ')}
+      SET ${fields.join(", ")}
       WHERE id = $${paramIndex}
       RETURNING id, name, email, password, created_at as "createdAt", updated_at as "updatedAt"
     `;
@@ -197,23 +218,28 @@ export class PostgresUserRepository implements IUserRepository {
       }
 
       const row = result.rows[0];
-      logger.info({ userId: row.id }, 'User updated successfully');
+      logger.info({ userId: row.id }, "User updated successfully");
 
       return new User(
         row.id,
         row.name,
         row.email,
         row.password,
+        row.role,
+        row.isActive,
         new Date(row.createdAt),
         new Date(row.updatedAt)
       );
     } catch (error: any) {
       // Check for unique constraint violation
-      if (error.code === '23505' && error.constraint === 'uq_users_email') {
-        logger.warn({ userId: id, email: userData.email }, 'Attempted to update with duplicate email');
-        throw new Error('Email is already taken by another user');
+      if (error.code === "23505" && error.constraint === "uq_users_email") {
+        logger.warn(
+          { userId: id, email: userData.email },
+          "Attempted to update with duplicate email"
+        );
+        throw new Error("Email is already taken by another user");
       }
-      logger.error({ error, userId: id }, 'Failed to update user');
+      logger.error({ error, userId: id }, "Failed to update user");
       throw error;
     }
   }
@@ -233,12 +259,12 @@ export class PostgresUserRepository implements IUserRepository {
       const deleted = result.rowCount !== null && result.rowCount > 0;
 
       if (deleted) {
-        logger.info({ userId: id }, 'User deleted successfully');
+        logger.info({ userId: id }, "User deleted successfully");
       }
 
       return deleted;
     } catch (error) {
-      logger.error({ error, userId: id }, 'Failed to delete user');
+      logger.error({ error, userId: id }, "Failed to delete user");
       throw error;
     }
   }
@@ -247,13 +273,13 @@ export class PostgresUserRepository implements IUserRepository {
    * Counts total number of users
    */
   async count(): Promise<number> {
-    const query = 'SELECT COUNT(*) as count FROM users';
+    const query = "SELECT COUNT(*) as count FROM users";
 
     try {
       const result = await this.db.query(query);
       return parseInt(result.rows[0].count, 10);
     } catch (error) {
-      logger.error({ error }, 'Failed to count users');
+      logger.error({ error }, "Failed to count users");
       throw error;
     }
   }
@@ -262,13 +288,92 @@ export class PostgresUserRepository implements IUserRepository {
    * Checks if a user with given email exists
    */
   async existsByEmail(email: string): Promise<boolean> {
-    const query = 'SELECT EXISTS(SELECT 1 FROM users WHERE email = $1) as exists';
+    const query =
+      "SELECT EXISTS(SELECT 1 FROM users WHERE email = $1) as exists";
 
     try {
       const result = await this.db.query(query, [email]);
       return result.rows[0].exists;
     } catch (error) {
-      logger.error({ error, email }, 'Failed to check if user exists by email');
+      logger.error({ error, email }, "Failed to check if user exists by email");
+      throw error;
+    }
+  }
+
+  /**
+   * Updates the password of a user
+   */
+  async updatePassword(id: number, newPassword: string): Promise<boolean> {
+    const query = `
+      UPDATE users
+      SET password = $1, updated_at = NOW()
+      WHERE id = $2
+      RETURNING id
+    `;
+
+    try {
+      const result = await this.db.query(query, [newPassword, id]);
+      const updated = result.rowCount !== null && result.rowCount > 0;
+
+      if (updated) {
+        logger.info({ userId: id }, "User password updated successfully");
+      }
+
+      return updated;
+    } catch (error) {
+      logger.error({ error, userId: id }, "Failed to update user password");
+      throw error;
+    }
+  }
+
+  /**
+   * Update user's last login timestamp
+   */
+  async updateLastLogin(id: number, lastLogin: Date): Promise<boolean> {
+    const query = `
+      UPDATE users
+      SET last_login = $1, updated_at = NOW()
+      WHERE id = $2
+      RETURNING id
+    `;
+
+    try {
+      const result = await this.db.query(query, [lastLogin, id]);
+      const updated = result.rowCount !== null && result.rowCount > 0;
+
+      if (updated) {
+        logger.info({ userId: id }, "User last login updated successfully");
+      }
+
+      return updated;
+    } catch (error) {
+      logger.error({ error, userId: id }, "Failed to update user last login");
+      throw error;
+    }
+  }
+
+  /**
+   * Updates the roles of a user
+   */
+  async updateRoles(id: number, roles: Roles[]): Promise<boolean> {
+    const query = `
+      UPDATE users
+      SET roles = $1, updated_at = NOW()
+      WHERE id = $2
+      RETURNING id
+    `;
+
+    try {
+      const result = await this.db.query(query, [roles, id]);
+      const updated = result.rowCount !== null && result.rowCount > 0;
+
+      if (updated) {
+        logger.info({ userId: id }, "User roles updated successfully");
+      }
+
+      return updated;
+    } catch (error) {
+      logger.error({ error, userId: id }, "Failed to update user roles");
       throw error;
     }
   }

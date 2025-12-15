@@ -1,8 +1,10 @@
+import { beforeEach, describe, expect, it, jest } from "@jest/globals";
+
 import { CreateUser } from "../../../src/application/use-cases/CreateUser";
 import { IUserRepository } from "../../../src/domain/repositories/IUserRepository";
 import { User } from "../../../src/domain/entities/User";
 import { AppError } from "../../../src/shared/errors/AppError";
-import { beforeEach, describe, expect, it, jest } from "@jest/globals";
+import { Roles } from "../../../src/domain/entities/Role";
 
 /**
  * CreateUser Use Case Unit Tests
@@ -20,9 +22,12 @@ describe("CreateUser Use Case", () => {
       findByEmail: jest.fn(),
       findAll: jest.fn(),
       update: jest.fn(),
+      updatePassword: jest.fn(),
+      updateRoles: jest.fn(),
       delete: jest.fn(),
       count: jest.fn(),
       existsByEmail: jest.fn(),
+      updateLastLogin: jest.fn(),
     };
 
     // Create use case with mock repository
@@ -43,6 +48,8 @@ describe("CreateUser Use Case", () => {
         "John Doe",
         "john@example.com",
         "hashedPassword",
+        [Roles.USER],
+        true,
         new Date(),
         new Date()
       );
@@ -81,6 +88,8 @@ describe("CreateUser Use Case", () => {
         "Existing User",
         "existing@example.com",
         "hashedPassword",
+        [Roles.USER],
+        true,
         new Date(),
         new Date()
       );
@@ -111,6 +120,8 @@ describe("CreateUser Use Case", () => {
           user.name,
           user.email,
           user.password,
+          [Roles.USER],
+          true,
           new Date(),
           new Date()
         );
@@ -140,6 +151,8 @@ describe("CreateUser Use Case", () => {
           "John Doe",
           "john@example.com",
           "hashedPassword",
+          [Roles.USER],
+          true,
           new Date(),
           new Date()
         )
@@ -154,6 +167,64 @@ describe("CreateUser Use Case", () => {
       );
       const createCall = mockUserRepository.create.mock.calls[0][0];
       expect(createCall.email).toBe("john@example.com");
+    });
+
+    it("should throw AppError.validationError for empty name", async () => {
+      const createUserDto = {
+        name: "   ",
+        email: "toto@mail.fr",
+        password: "password123",
+      };
+
+      await expect(createUser.execute(createUserDto)).rejects.toThrow(AppError);
+      await expect(createUser.execute(createUserDto)).rejects.toMatchObject({
+        statusCode: 400,
+        errorCode: "VALIDATION_ERROR",
+      });
+    });
+
+    // User name cannot exceed 255 characters
+    it("should throw AppError.validationError for invalid email", async () => {
+      const createUserDto = {
+        name: "John Doe",
+        email: "invalid-email",
+        password: "password123",
+      };
+
+      await expect(createUser.execute(createUserDto)).rejects.toThrow(AppError);
+      await expect(createUser.execute(createUserDto)).rejects.toMatchObject({
+        statusCode: 400,
+        errorCode: "VALIDATION_ERROR",
+      });
+    });
+
+    // Invalid email format
+    it("should throw AppError.validationError for empty email", async () => {
+      const createUserDto = {
+        name: "John Doe",
+        email: "   ",
+        password: "password123",
+      };
+
+      await expect(createUser.execute(createUserDto)).rejects.toThrow(AppError);
+      await expect(createUser.execute(createUserDto)).rejects.toMatchObject({
+        statusCode: 400,
+        errorCode: "VALIDATION_ERROR",
+      });
+    });
+
+    it("should throw AppError.validationError for short password", async () => {
+      const createUserDto = {
+        name: "John Doe",
+        email: "tati@gmail.fr",
+        password: "short",
+      };
+
+      await expect(createUser.execute(createUserDto)).rejects.toThrow(AppError);
+      await expect(createUser.execute(createUserDto)).rejects.toMatchObject({
+        statusCode: 400,
+        errorCode: "VALIDATION_ERROR",
+      });
     });
   });
 });
