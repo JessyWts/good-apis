@@ -1,7 +1,7 @@
 import { IUserRepository } from "@domain/repositories/IUserRepository";
 import { AppError } from "@shared/errors/AppError";
+import { jwtProvider } from "@shared/security";
 import * as bcrypt from "bcrypt";
-import * as jwt from "jsonwebtoken";
 
 export interface LoginResponse {
   success: boolean;
@@ -43,7 +43,7 @@ export class Login {
 
     // Check if user is active
     if (!user.isActive) {
-      throw AppError.unauthorized("Account is deactivated");
+      throw AppError.unauthorized("Account is inactive");
     }
 
     // Verify password
@@ -55,8 +55,12 @@ export class Login {
     // Update last login
     await this.userRepository.updateLastLogin(user.id, new Date());
 
-    // Generate JWT token
-    const token = this.generateToken(user.id);
+    // Generate JWT token using jwtProvider
+    const token = jwtProvider.sign({
+      sub: String(user.id),
+      email: user.email,
+      roles: user.roles,
+    });
     const expiresIn = 24 * 60 * 60; // 24 hours in seconds
 
     return {
@@ -70,15 +74,5 @@ export class Login {
         expiresIn,
       },
     };
-  }
-
-  private generateToken(userId: number): string {
-    const secret = process.env.JWT_SECRET;
-    if (!secret) {
-      throw new Error("JWT_SECRET environment variable is not set");
-    }
-    return jwt.sign({ userId }, secret, {
-      expiresIn: "24h",
-    });
   }
 }

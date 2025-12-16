@@ -1,40 +1,31 @@
-import { Request, Response, NextFunction } from "express";
-
+import { Request, Response } from "express";
+import { Register } from "@application/use-cases/auth/Register";
 import { Login } from "@application/use-cases/auth/Login";
 import { RefreshToken } from "@application/use-cases/auth/RefreshToken";
-import { Register } from "@application/use-cases/auth/Register";
+import { IUserRepository } from "@domain/repositories/IUserRepository";
+import { AppError } from "@shared/errors/AppError";
 
 /**
  * Auth Controller
  * Handles authentication requests
  */
 export class AuthController {
-  constructor(
-    private loginUseCase: Login,
-    private registerUseCase: Register,
-    private refreshTokenUseCase: RefreshToken
-  ) {}
+  constructor(private userRepository: IUserRepository) {}
 
   /**
    * Handle login request
    * POST /api/auth/login
    */
-  login = async (req: Request, res: Response, next: NextFunction) => {
+  login = async (req: Request, res: Response): Promise<void> => {
     try {
       const { email, password } = req.body;
 
-      const response = await this.loginUseCase.execute(email, password);
+      const loginUseCase = new Login(this.userRepository);
+      const result = await loginUseCase.execute(email, password);
 
-      res.status(200).json({
-        status: 200,
-        success: response.success,
-        message: response.message,
-        data: response.data,
-        request_id: req.id,
-        timestamp: new Date().toISOString(),
-      });
+      res.status(200).json(result);
     } catch (error) {
-      next(error);
+      this.handleError(error, res);
     }
   };
 
@@ -42,7 +33,7 @@ export class AuthController {
    * Handle logout request
    * POST /api/auth/logout
    */
-  logout = async (req: Request, res: Response, next: NextFunction) => {
+  logout = async (req: Request, res: Response): Promise<void> => {
     try {
       // For stateless JWT, logout can be handled on client side by deleting tokens.
       // If using token blacklisting, implement that logic here.
@@ -56,7 +47,7 @@ export class AuthController {
         timestamp: new Date().toISOString(),
       });
     } catch (error) {
-      next(error);
+      this.handleError(error, res);
     }
   };
 
@@ -64,26 +55,16 @@ export class AuthController {
    * Handle register request
    * POST /api/auth/register
    */
-  register = async (req: Request, res: Response, next: NextFunction) => {
+  register = async (req: Request, res: Response): Promise<void> => {
     try {
       const { name, email, password } = req.body;
 
-      const response = await this.registerUseCase.execute(
-        name,
-        email,
-        password
-      );
+      const registerUseCase = new Register(this.userRepository);
+      const result = await registerUseCase.execute(name, email, password);
 
-      res.status(201).json({
-        status: 201,
-        success: response.success,
-        message: response.message,
-        data: response.data,
-        request_id: req.id,
-        timestamp: new Date().toISOString(),
-      });
+      res.status(201).json(result);
     } catch (error) {
-      next(error);
+      this.handleError(error, res);
     }
   };
 
@@ -91,22 +72,38 @@ export class AuthController {
    * Handle token refresh request
    * POST /api/auth/refresh-token
    */
-  refreshToken = async (req: Request, res: Response, next: NextFunction) => {
+  refreshToken = async (req: Request, res: Response): Promise<void> => {
     try {
       const { token } = req.body;
 
-      const response = this.refreshTokenUseCase.execute(token);
+      const refreshTokenUseCase = new RefreshToken();
+      const result = refreshTokenUseCase.execute(token);
 
-      res.status(200).json({
-        status: 200,
-        success: response.success,
-        message: response.message,
-        data: response.data,
-        request_id: req.id,
-        timestamp: new Date().toISOString(),
-      });
+      res.status(200).json(result);
     } catch (error) {
-      next(error);
+      this.handleError(error, res);
     }
   };
+
+  private handleError(error: unknown, res: Response): void {
+    if (error instanceof AppError) {
+      res.status(error.statusCode).json({
+        success: false,
+        errorCode: error.errorCode,
+        message: error.message,
+      });
+    } else if (error instanceof Error) {
+      res.status(500).json({
+        success: false,
+        errorCode: "INTERNAL_ERROR",
+        message: error.message,
+      });
+    } else {
+      res.status(500).json({
+        success: false,
+        errorCode: "INTERNAL_ERROR",
+        message: "An unexpected error occurred",
+      });
+    }
+  }
 }

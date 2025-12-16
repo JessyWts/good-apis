@@ -1,4 +1,4 @@
-import * as jwt from "jsonwebtoken";
+import { jwtProvider } from "@shared/security";
 import { AppError } from "@shared/errors/AppError";
 
 export interface RefreshTokenResponse {
@@ -20,22 +20,20 @@ export class RefreshToken {
       throw AppError.validationError("Token is required");
     }
 
-    const secret = process.env.JWT_SECRET;
-    if (!secret) {
-      throw new Error("JWT_SECRET environment variable is not set");
-    }
-
     try {
       // Verify old token
-      const decoded = jwt.verify(oldToken, secret) as { userId: number };
+      const payload = jwtProvider.verify(oldToken);
 
-      if (!decoded.userId) {
-        throw new Error("Invalid token payload");
+      // Validate payload has required fields
+      if (!payload.sub || !payload.email) {
+        throw AppError.unauthorized("Invalid token payload");
       }
 
-      // Generate new token
-      const newToken = jwt.sign({ userId: decoded.userId }, secret, {
-        expiresIn: "24h",
+      // Generate new token with same payload
+      const newToken = jwtProvider.sign({
+        sub: payload.sub,
+        email: payload.email,
+        roles: payload.roles || [],
       });
       const expiresIn = 24 * 60 * 60;
 
@@ -48,8 +46,9 @@ export class RefreshToken {
         },
       };
     } catch (error) {
-      if (error instanceof jwt.TokenExpiredError) {
-        throw AppError.unauthorized("Token has expired");
+      // jwtProvider.verify() already throws AppError for invalid tokens
+      if (error instanceof AppError) {
+        throw error;
       }
       throw AppError.unauthorized("Invalid token");
     }

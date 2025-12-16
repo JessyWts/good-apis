@@ -1,12 +1,14 @@
 import { Router } from "express";
-import userRoutes from "./userRoutes";
-import authRoutes from "./authRoutes";
+import { createUserRoutes } from "./userRoutes";
+import { createAuthRoutes } from "./authRoutes";
+import { PostgresUserRepository } from "@infrastructure/database/repositories/PostgresUserRepository";
 
 const router = Router();
+const userRepository = new PostgresUserRepository();
 
 // User routes
-router.use("/users", userRoutes);
-router.use("/auth", authRoutes);
+router.use("/users", createUserRoutes(userRepository));
+router.use("/auth", createAuthRoutes(userRepository));
 
 // Health check route
 router.get("/health", (_req, res) => {

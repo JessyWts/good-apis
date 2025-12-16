@@ -1,22 +1,24 @@
-import { NextFunction, Request, Response } from "express";
-import { JwtPayload } from "../../shared/security/JwtProvider";
-import { AppError } from "../../shared/errors/AppError";
+import { Request, Response, NextFunction } from "express";
+import * as jwt from "jsonwebtoken";
+
+import { AppError } from "@shared/errors/AppError";
 import { jwtProvider } from "@shared/security";
+import { JwtPayload } from "@shared/security/JwtProvider";
 import { Roles } from "@domain/entities/Role";
 
 export interface AuthenticatedRequest extends Request {
   user?: {
-    id: string;
+    id: number;
     email: string;
     roles: Roles[];
   };
 }
 
-export const authMiddleware = (
+export function AuthMiddleware(
   req: AuthenticatedRequest,
   _res: Response,
   next: NextFunction
-): void => {
+): Response<any, Record<string, any>> | void {
   try {
     const authHeader = req.headers.authorization;
 
@@ -32,7 +34,7 @@ export const authMiddleware = (
     const payload: JwtPayload = jwtProvider.verify(token);
 
     req.user = {
-      id: payload.sub,
+      id: Number(payload.sub),
       email: payload.email,
       roles: payload.roles ?? [],
     };
@@ -42,6 +44,14 @@ export const authMiddleware = (
     if (error instanceof AppError) {
       throw error;
     }
-    throw AppError.unauthorized("Invalid or expired token");
+
+    if (error instanceof jwt.JsonWebTokenError) {
+      if (error instanceof jwt.TokenExpiredError) {
+        throw AppError.unauthorized("Token has expired");
+      }
+      throw AppError.unauthorized("Invalid token");
+    }
+
+    throw AppError.unauthorized("Authentication failed");
   }
-};
+}

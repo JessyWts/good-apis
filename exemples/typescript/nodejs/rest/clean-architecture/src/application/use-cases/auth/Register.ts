@@ -1,8 +1,9 @@
+import * as bcrypt from "bcrypt";
+
 import { User } from "@domain/entities/User";
 import { IUserRepository } from "@domain/repositories/IUserRepository";
 import { AppError } from "@shared/errors/AppError";
-import * as bcrypt from "bcrypt";
-import * as jwt from "jsonwebtoken";
+import { jwtProvider } from "@shared/security";
 import { Roles } from "@domain/entities/Role";
 
 export interface RegisterResponse {
@@ -77,7 +78,11 @@ export class Register {
     } as User);
 
     // Generate JWT token
-    const token = this.generateToken(user.id);
+    const token = jwtProvider.sign({
+      sub: String(user.id),
+      email: user.email,
+      roles: user.roles,
+    });
     const expiresIn = 24 * 60 * 60;
 
     return {
@@ -98,13 +103,13 @@ export class Register {
     return emailRegex.test(email);
   }
 
-  private generateToken(userId: number): string {
-    const secret = process.env.JWT_SECRET;
-    if (!secret) {
-      throw new Error("JWT_SECRET environment variable is not set");
-    }
-    return jwt.sign({ userId }, secret, {
-      expiresIn: "24h",
-    });
-  }
+  // private generateToken(userId: number): string {
+  //   const secret = process.env.JWT_SECRET;
+  //   if (!secret) {
+  //     throw new Error("JWT_SECRET environment variable is not set");
+  //   }
+  //   return jwt.sign({ userId }, secret, {
+  //     expiresIn: "24h",
+  //   });
+  // }
 }

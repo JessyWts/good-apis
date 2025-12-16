@@ -25,7 +25,7 @@ export class PostgresUserRepository implements IUserRepository {
     const query = `
       INSERT INTO users (name, email, password)
       VALUES ($1, $2, $3)
-      RETURNING id, name, email, password, created_at as "createdAt", updated_at as "updatedAt"
+      RETURNING id, name, email, password, is_active as "isActive", roles, created_at as "createdAt", updated_at as "updatedAt"
     `;
 
     try {
@@ -46,8 +46,8 @@ export class PostgresUserRepository implements IUserRepository {
         row.name,
         row.email,
         row.password,
-        row.role,
-        row.isActive,
+        row.roles || [],
+        Boolean(row.isActive),
         new Date(row.createdAt),
         new Date(row.updatedAt)
       );
@@ -70,7 +70,7 @@ export class PostgresUserRepository implements IUserRepository {
    */
   async findById(id: number): Promise<User | null> {
     const query = `
-      SELECT id, name, email, password, created_at as "createdAt", updated_at as "updatedAt"
+      SELECT id, name, email, password, is_active as "isActive", roles, created_at as "createdAt", updated_at as "updatedAt", last_login as "lastLogin"
       FROM users
       WHERE id = $1
     `;
@@ -88,10 +88,11 @@ export class PostgresUserRepository implements IUserRepository {
         row.name,
         row.email,
         row.password,
-        row.role,
-        row.isActive,
+        row.roles || [],
+        Boolean(row.isActive),
         new Date(row.createdAt),
-        new Date(row.updatedAt)
+        new Date(row.updatedAt),
+        row.lastLogin ? new Date(row.lastLogin) : undefined
       );
     } catch (error) {
       logger.error({ error, userId: id }, "Failed to find user by ID");
@@ -104,7 +105,7 @@ export class PostgresUserRepository implements IUserRepository {
    */
   async findByEmail(email: string): Promise<User | null> {
     const query = `
-      SELECT id, name, email, password, created_at as "createdAt", updated_at as "updatedAt"
+      SELECT id, name, email, password, is_active as "isActive", roles, created_at as "createdAt", updated_at as "updatedAt", last_login as "lastLogin"
       FROM users
       WHERE email = $1
     `;
@@ -122,10 +123,11 @@ export class PostgresUserRepository implements IUserRepository {
         row.name,
         row.email,
         row.password,
-        row.role,
-        row.isActive,
+        row.roles || [],
+        Boolean(row.isActive),
         new Date(row.createdAt),
-        new Date(row.updatedAt)
+        new Date(row.updatedAt),
+        row.lastLogin ? new Date(row.lastLogin) : undefined
       );
     } catch (error) {
       logger.error({ error, email }, "Failed to find user by email");
@@ -138,7 +140,7 @@ export class PostgresUserRepository implements IUserRepository {
    */
   async findAll(limit: number = 20, offset: number = 0): Promise<User[]> {
     const query = `
-      SELECT id, name, email, password, created_at as "createdAt", updated_at as "updatedAt"
+      SELECT id, name, email, password, is_active as "isActive", roles, created_at as "createdAt", updated_at as "updatedAt", last_login as "lastLogin"
       FROM users
       ORDER BY created_at DESC
       LIMIT $1 OFFSET $2
@@ -154,10 +156,11 @@ export class PostgresUserRepository implements IUserRepository {
             row.name,
             row.email,
             row.password,
-            row.role,
-            row.isActive,
+            row.roles || [],
+            Boolean(row.isActive),
             new Date(row.createdAt),
-            new Date(row.updatedAt)
+            new Date(row.updatedAt),
+            row.lastLogin ? new Date(row.lastLogin) : undefined
           )
       );
     } catch (error) {
@@ -207,7 +210,7 @@ export class PostgresUserRepository implements IUserRepository {
       UPDATE users
       SET ${fields.join(", ")}
       WHERE id = $${paramIndex}
-      RETURNING id, name, email, password, created_at as "createdAt", updated_at as "updatedAt"
+      RETURNING id, name, email, password, is_active as "isActive", roles, created_at as "createdAt", updated_at as "updatedAt"
     `;
 
     try {
@@ -225,8 +228,8 @@ export class PostgresUserRepository implements IUserRepository {
         row.name,
         row.email,
         row.password,
-        row.role,
-        row.isActive,
+        row.roles || [],
+        Boolean(row.isActive),
         new Date(row.createdAt),
         new Date(row.updatedAt)
       );

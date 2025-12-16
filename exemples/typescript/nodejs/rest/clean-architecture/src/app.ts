@@ -75,8 +75,13 @@ export function createApp(): Application {
       success: true,
       message: "Welcome to Good APIs - Node.js REST Clean Architecture Example",
       version: "1.0.0",
-      documentation: "/api/health",
+      documentation: "/api-docs",
     });
+  });
+
+  // Health check
+  app.get("/health", (_req, res) => {
+    res.json({ status: "ok" });
   });
 
   // 404 handler for undefined routes

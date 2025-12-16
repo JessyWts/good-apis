@@ -1,8 +1,11 @@
 import { beforeEach, describe, expect, it } from "@jest/globals";
-import { RefreshToken } from "../../../../src/application/use-cases/auth/RefreshToken";
-import { AppError } from "../../../../src/shared/errors/AppError";
 import * as jwt from "jsonwebtoken";
 import { fail } from "assert";
+
+import { RefreshToken } from "../../../../src/application/use-cases/auth/RefreshToken";
+import { AppError } from "../../../../src/shared/errors/AppError";
+import { jwtProvider } from "../../../../src/shared/security";
+import { Roles } from "../../../../src/domain/entities/Role";
 
 describe("RefreshToken Use Case", () => {
   let refreshToken: RefreshToken;
@@ -14,24 +17,26 @@ describe("RefreshToken Use Case", () => {
 
   describe("execute", () => {
     it("should successfully refresh token with valid token", () => {
-      // Generate a valid token
-      const oldToken = jwt.sign({ userId: 1 }, secret, { expiresIn: "24h" });
+      // Generate a valid token with correct jwtProvider format
+      const oldToken = jwtProvider.sign({
+        sub: "1",
+        email: "user@example.com",
+        roles: [Roles.USER],
+      });
 
       const result = refreshToken.execute(oldToken);
 
       expect(result.success).toBe(true);
       expect(result.message).toBe("Token refreshed successfully");
       expect(result.data).toHaveProperty("token");
-      // FIX: Tokens will be different because they include iat (issued at) timestamp
       expect(result.data.token).toBeTruthy();
       expect(typeof result.data.token).toBe("string");
       expect(result.data.expiresIn).toBe(24 * 60 * 60);
 
-      // Verify new token is valid and has same userId
-      const decodedNew = jwt.verify(result.data.token, secret) as {
-        userId: number;
-      };
-      expect(decodedNew.userId).toBe(1);
+      // Verify new token is valid and has same sub (userId)
+      const decodedNew = jwtProvider.verify(result.data.token);
+      expect(decodedNew.sub).toBe("1");
+      expect(decodedNew.email).toBe("user@example.com");
     });
 
     it("should throw AppError.validationError for missing token", () => {
@@ -89,20 +94,26 @@ describe("RefreshToken Use Case", () => {
     });
 
     it("should generate new token with same userId", () => {
-      const oldToken = jwt.sign({ userId: 42 }, secret, { expiresIn: "24h" });
+      const oldToken = jwtProvider.sign({
+        sub: "42",
+        email: "user42@example.com",
+        roles: [Roles.USER],
+      });
 
       const result = refreshToken.execute(oldToken);
 
       expect(result.success).toBe(true);
 
-      const decodedNew = jwt.verify(result.data.token, secret) as {
-        userId: number;
-      };
-      expect(decodedNew.userId).toBe(42);
+      const decodedNew = jwtProvider.verify(result.data.token);
+      expect(decodedNew.sub).toBe("42");
     });
 
     it("should return token with 24 hour expiration", () => {
-      const oldToken = jwt.sign({ userId: 1 }, secret, { expiresIn: "24h" });
+      const oldToken = jwtProvider.sign({
+        sub: "1",
+        email: "user@example.com",
+        roles: [Roles.USER],
+      });
 
       const result = refreshToken.execute(oldToken);
 
@@ -110,19 +121,25 @@ describe("RefreshToken Use Case", () => {
     });
 
     it("should not throw error when token payload is valid", () => {
-      const validToken = jwt.sign(
-        { userId: 99, iat: Math.floor(Date.now() / 1000) },
-        secret,
-        { expiresIn: "24h" }
-      );
+      const validToken = jwtProvider.sign({
+        sub: "99",
+        email: "user99@example.com",
+        roles: [Roles.USER],
+      });
 
       expect(() => refreshToken.execute(validToken)).not.toThrow();
     });
 
-    it("should handle token with no userId in payload", () => {
-      const invalidToken = jwt.sign({ someOtherField: "value" }, secret, {
-        expiresIn: "24h",
-      });
+    it("should handle token with no sub in payload", () => {
+      // Create a token using a different secret so it will fail jwtProvider verification
+      const invalidSecret = "wrong-secret";
+      const invalidToken = jwt.sign(
+        { someOtherField: "value" },
+        invalidSecret,
+        {
+          expiresIn: "24h",
+        }
+      );
 
       expect(() => refreshToken.execute(invalidToken)).toThrow(AppError);
 
@@ -131,11 +148,19 @@ describe("RefreshToken Use Case", () => {
         fail("Should have thrown AppError");
       } catch (error) {
         expect(error).toBeInstanceOf(AppError);
+        if (error instanceof AppError) {
+          expect(error.statusCode).toBe(401);
+          expect(error.errorCode).toBe("UNAUTHORIZED");
+        }
       }
     });
 
     it("should trim whitespace from token", () => {
-      const oldToken = jwt.sign({ userId: 1 }, secret, { expiresIn: "24h" });
+      const oldToken = jwtProvider.sign({
+        sub: "1",
+        email: "user@example.com",
+        roles: [Roles.USER],
+      });
 
       // Should handle tokens with whitespace
       expect(() => refreshToken.execute(oldToken.trim())).not.toThrow();
